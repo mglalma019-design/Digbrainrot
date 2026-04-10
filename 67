@@ -1,0 +1,255 @@
+-- // v2 digging for brainrots | Made by botakhubs (Remastered) \\ --
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Clean up existing GUI if re-executed
+if CoreGui:FindFirstChild("BotakHubGUI") then
+    CoreGui.BotakHubGUI:Destroy()
+end
+
+-- // --- GUI SETUP --- \\ --
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "BotakHubGUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Position = UDim2.new(0.1, 0, 0.1, 0)
+MainFrame.Size = UDim2.new(0, 250, 0, 350)
+MainFrame.Active = true
+MainFrame.ClipsDescendants = true
+MainFrame.BorderSizePixel = 0
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 8)
+MainCorner.Parent = MainFrame
+
+-- Title Bar
+local TitleFrame = Instance.new("Frame")
+TitleFrame.Name = "TitleFrame"
+TitleFrame.Parent = MainFrame
+TitleFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+TitleFrame.Size = UDim2.new(1, 0, 0, 35)
+TitleFrame.BorderSizePixel = 0
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = TitleFrame
+
+-- Fix bottom corners of TitleBar to blend with MainFrame
+local TitleBlock = Instance.new("Frame")
+TitleBlock.Parent = TitleFrame
+TitleBlock.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+TitleBlock.Size = UDim2.new(1, 0, 0, 8)
+TitleBlock.Position = UDim2.new(0, 0, 1, -8)
+TitleBlock.BorderSizePixel = 0
+
+local Title = Instance.new("TextLabel")
+Title.Parent = TitleFrame
+Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0, 10, 0, 0)
+Title.Size = UDim2.new(1, -45, 1, 0)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "v2 digging for brainrots"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 12
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Minimize (-) Button
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Parent = TitleFrame
+MinimizeBtn.BackgroundTransparency = 1
+MinimizeBtn.Position = UDim2.new(1, -35, 0, 0)
+MinimizeBtn.Size = UDim2.new(0, 35, 1, 0)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+MinimizeBtn.TextSize = 18
+
+-- Scrollable Frame for Toggles
+local ScrollFrame = Instance.new("ScrollingFrame")
+ScrollFrame.Parent = MainFrame
+ScrollFrame.Active = true
+ScrollFrame.BackgroundTransparency = 1
+ScrollFrame.Position = UDim2.new(0, 0, 0, 45)
+ScrollFrame.Size = UDim2.new(1, 0, 1, -55)
+ScrollFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollFrame.ScrollBarThickness = 4
+ScrollFrame.ScrollBarImageColor3 = Color3.fromRGB(60, 60, 60)
+ScrollFrame.BorderSizePixel = 0
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = ScrollFrame
+UIListLayout.Padding = UDim.new(0, 8)
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+-- // --- CUSTOM SMOOTH DRAGGING --- \\ --
+local dragging
+local dragInput
+local dragStart
+local startPos
+
+local function updateDrag(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+TitleFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+TitleFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        updateDrag(input)
+    end
+end)
+
+-- // --- MINIMIZE LOGIC --- \\ --
+local isMinimized = false
+MinimizeBtn.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    if isMinimized then
+        MainFrame:TweenSize(UDim2.new(0, 250, 0, 35), "Out", "Quad", 0.2, true)
+        MinimizeBtn.Text = "+"
+    else
+        MainFrame:TweenSize(UDim2.new(0, 250, 0, 350), "Out", "Quad", 0.2, true)
+        MinimizeBtn.Text = "-"
+    end
+end)
+
+-- // --- TOGGLE BUILDER FUNCTION --- \\ --
+local function CreateToggle(name, callback)
+    local ToggleContainer = Instance.new("Frame")
+    ToggleContainer.Parent = ScrollFrame
+    ToggleContainer.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    ToggleContainer.Size = UDim2.new(1, -20, 0, 35)
+    
+    local ToggleCorner = Instance.new("UICorner")
+    ToggleCorner.CornerRadius = UDim.new(0, 6)
+    ToggleCorner.Parent = ToggleContainer
+
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Parent = ToggleContainer
+    ToggleBtn.BackgroundTransparency = 1
+    ToggleBtn.Size = UDim2.new(1, 0, 1, 0)
+    ToggleBtn.Font = Enum.Font.GothamSemibold
+    ToggleBtn.Text = "  " .. name
+    ToggleBtn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    ToggleBtn.TextSize = 13
+    ToggleBtn.TextXAlignment = Enum.TextXAlignment.Left
+
+    local StatusIndicator = Instance.new("Frame")
+    StatusIndicator.Parent = ToggleContainer
+    StatusIndicator.BackgroundColor3 = Color3.fromRGB(255, 80, 80)
+    StatusIndicator.Position = UDim2.new(1, -25, 0.5, -5)
+    StatusIndicator.Size = UDim2.new(0, 10, 0, 10)
+    
+    local StatusCorner = Instance.new("UICorner")
+    StatusCorner.CornerRadius = UDim.new(1, 0)
+    StatusCorner.Parent = StatusIndicator
+
+    local state = false
+    ToggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        if state then
+            TweenService:Create(StatusIndicator, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(80, 255, 80)}):Play()
+        else
+            TweenService:Create(StatusIndicator, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(255, 80, 80)}):Play()
+        end
+        
+        -- Wrap callback in pcall to prevent errors from breaking the script
+        pcall(function()
+            callback(state)
+        end)
+    end)
+end
+
+-- // --- VARIABLES FOR LOOPS --- \\ --
+local speedLoop
+local interactTask 
+
+-- // --- FEATURES & TOGGLES --- \\ --
+
+CreateToggle("TP Ends", function(state)
+    if state and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-955.858398, 8365.20898, -690.311218, -1.00000048, 0, 0, 0, 0.976302445, 0.216410577, 0, 0.216410577, -0.976302862)
+    end
+end)
+
+CreateToggle("Instant TP", function(state)
+    if state and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(-1125.53687, 19858.5039, -782.491211, -1, 0, 0, 0, 1, 0, 0, 0, -1)
+    end
+end)
+
+CreateToggle("Instant Interact", function(state)
+    if state then
+        interactTask = task.spawn(function()
+            while task.wait(1) do
+                for _, prompt in pairs(workspace:GetDescendants()) do
+                    if prompt:IsA("ProximityPrompt") then
+                        prompt.HoldDuration = 0
+                    end
+                end
+            end
+        end)
+    else
+        if interactTask then task.cancel(interactTask) end
+    end
+end)
+
+CreateToggle("WalkSpeed 300", function(state)
+    if state then
+        speedLoop = RunService.Heartbeat:Connect(function()
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+            if hum then hum.WalkSpeed = 300 end
+        end)
+    else
+        if speedLoop then speedLoop:Disconnect() end
+        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid")
+        if hum then hum.WalkSpeed = 16 end
+    end
+end)
+
+CreateToggle("FPS Booster", function(state)
+    if state then
+        local Lighting = game:GetService("Lighting")
+        Lighting.GlobalShadows = false
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.Material = Enum.Material.Plastic
+                v.Reflectance = 0
+            elseif v:IsA("Decal") or v:IsA("Texture") then
+                v.Transparency = 1
+            elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+                v.Enabled = false
+            end
+        end
+    end
+end)
